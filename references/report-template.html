@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<script src="https://map.qq.com/api/gljs?v=1&key=__KEY__"></script>
+<style>
+:root{--ink:#1f2329;--mut:#646a73;--line:#e5e6eb;--ok:#0f6e56;--over:#8a8f99;--hot:#b45309;--dest:#c0392b;--blue:#185fa5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#f7f8fa;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:20px}
+.hero{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:16px}
+.hero h1{font-size:22px;font-weight:600;margin-bottom:6px}
+.hero .sub{font-size:13px;color:var(--mut);margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:#eef4ff;color:var(--blue);border-radius:999px;padding:3px 12px;font-size:13px}
+.verdict{background:#f0faf5;border:1px solid #bfe3d3;border-radius:10px;padding:10px 14px;font-size:14px;margin-top:10px}
+.verdict .watch{color:var(--over)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:16px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:12px;font-weight:400;color:var(--mut)}
+#map{width:100%;height:460px;border-radius:10px;border:1px solid var(--line)}
+.housebar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.housechip{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;transition:all .15s}
+.housechip:hover{border-color:var(--blue)}
+.housechip.on{border-color:var(--hot);background:#fff7ed;color:var(--hot)}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.legend .dot{width:10px;height:10px;border-radius:50%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#fafbfc;font-weight:500;white-space:nowrap;position:sticky;left:0}
+td{white-space:nowrap}
+td.fix{position:sticky;left:0;background:#fff;font-weight:500;z-index:1}
+td.wrap{white-space:normal;min-width:220px;max-width:340px}
+.scroll{overflow-x:auto}
+.ok{color:var(--ok);font-weight:500}
+.over{color:var(--over)}
+.hot{color:var(--hot);font-weight:500}
+.steps{font-size:12px;color:var(--mut);line-height:1.8}
+.steps b{color:var(--ink)}
+.commute-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.cm-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px}
+.cm-card .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.cm-card .name{font-weight:500}
+.cm-card .min{font-size:20px;font-weight:600;color:var(--blue)}
+.cm-card .meta{font-size:12px;color:var(--mut);margin-bottom:6px}
+.scorebar{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}
+.scorebar .label{width:56px;color:var(--mut);flex:none}
+.scorebar .track{flex:1;height:10px;background:#eef0f3;border-radius:5px;overflow:hidden}
+.scorebar .fill{height:100%;border-radius:5px}
+.scorebar .num{width:40px;text-align:right;flex:none;font-weight:500}
+.total-row{font-weight:600;background:#fafbfc}
+.foot{font-size:12px;color:var(--mut);text-align:center;padding:16px 0 8px}
+.disclaimer{font-size:12px;color:var(--mut);background:#fafbfc;border-radius:8px;padding:8px 12px;margin-top:12px}
+.rule{font-size:12px;color:var(--mut);background:#fafbfc;border-radius:8px;padding:8px 12px;margin-top:8px;line-height:1.8}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>__TITLE__</h1>
+    <div class="sub" id="sub"></div>
+    <div class="chips" id="chips"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="disclaimer" id="disclaimer"></div>
+  </div>
+
+  <div class="card">
+    <h2>地图与通勤线路 <span class="tag">点击小区查看真实线路 · 蓝线=地铁/公交 · 灰虚线=步行</span></h2>
+    <div id="map"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--dest)"></i>旗帜 = 公司/目的地</span>
+      <span><i class="dot" style="background:var(--blue)"></i>蓝图钉 = 通勤达标</span>
+      <span><i class="dot" style="background:var(--over)"></i>灰图钉 = 通勤超限</span>
+      <span><i class="dot" style="background:var(--hot)"></i>橙图钉 = 最推荐</span>
+      <span>图钉内数字 = 房源列表序号</span>
+    </div>
+    <div class="housebar" id="housebar"></div>
+  </div>
+
+  <div class="card">
+    <h2>通勤明细 <span class="tag">取最短方案，含步行接驳与换乘</span></h2>
+    <div class="commute-grid" id="commute"></div>
+  </div>
+
+  <div class="card">
+    <h2>多维优劣对比 <span class="tag">买房决策维度 · 数据来自贝壳与地图 · 横向滚动</span></h2>
+    <div class="scroll" id="compare"></div>
+  </div>
+
+  <div class="card">
+    <h2>综合评分卡 <span class="tag">规则见下方说明 · 辅助排序，不替代实地看房</span></h2>
+    <div class="scroll" id="scores"></div>
+    <div class="rule" id="rule"></div>
+  </div>
+
+  <div class="foot">数据声明 · 通勤估算说明 · 生成时间 <span id="gen"></span></div>
+</div>
+
+<script>
+const R = __REPORT_JSON__;
+document.getElementById('sub').textContent = '面向购房者与房产经纪人的通勤找房决策报告 · 数据来自贝壳找房与腾讯位置服务';
+document.getElementById('chips').innerHTML = [
+  ['目的地', R.snapshot.dest], ['通勤方式', R.snapshot.mode], ['单程上限', R.snapshot.limit + ' 分钟'],
+  ['预算', R.snapshot.budget], ['户型', R.snapshot.layout], ['城市', R.snapshot.city]
+].map(([k,v]) => `<span class="chip">${k}：${v}</span>`).join('');
+
+const vd = R.verdict;
+document.getElementById('verdict').innerHTML =
+  '<b>结论：</b>' + vd.best +
+  (vd.watch ? '<br><span class="watch"><b>超限但可关注：</b>' + vd.watch + '</span>' : '') +
+  (vd.next ? '<br><b>下一步：</b>' + vd.next : '');
+document.getElementById('disclaimer').textContent = R.disclaimer;
+document.getElementById('gen').textContent = R.generated_at;
+
+const map = new TMap.Map('map', {center: new TMap.LatLng(R.dest.lat, R.dest.lng), zoom: 10});
+let routeLayer = null, infoWin = null;
+let houseMarkers = [];
+
+function drawRoute(h) {
+  if (routeLayer) { routeLayer.setMap(null); routeLayer = null; }
+  const geoms = [], bounds = new TMap.LatLngBounds();
+  (h.commute ? h.commute.steps : []).forEach(s => {
+    if (!s.polyline || !s.polyline.length) return;
+    const pts = s.polyline.map(p => new TMap.LatLng(p[0], p[1]));
+    geoms.push({id: h.id + '_' + s.mode, paths: pts, styleId: s.mode === 'WALKING' ? 'walk' : 'ride'});
+    pts.forEach(p => bounds.extend(p));
+  });
+  if (!geoms.length) return;
+  routeLayer = new TMap.MultiPolyline({map, styles: {
+    walk: new TMap.PolylineStyle({color: '#8a8f99', width: 4, lineCap: 'round', dashArray: [8, 8]}),
+    ride: new TMap.PolylineStyle({color: '#185fa5', width: 5, lineCap: 'round', showArrow: true, arrowOptions: {space: 40}})
+  }, geometries: geoms});
+  bounds.extend(new TMap.LatLng(R.dest.lat, R.dest.lng));
+  map.fitBounds(bounds, {padding: 60});
+}
+
+function showInfo(h) {
+  if (infoWin) infoWin.close();
+  infoWin = new TMap.InfoWindow({
+    map, position: new TMap.LatLng(h.lat, h.lng),
+    content: `<div style="padding:4px 6px;font-size:13px;line-height:1.7">
+      <b>${h.name}</b><br>${h.price} · ${h.house}<br>
+      ${h.commute ? '<span style="color:#185fa5;font-weight:600">通勤 ' + h.commute.min + ' 分钟</span>' : '通勤无法测算'}<br>
+      <a href="${h.link}" target="_blank">贝壳详情 ↗</a></div>`
+  });
+}
+
+function selectHouse(h) {
+  drawRoute(h); showInfo(h);
+  document.querySelectorAll('.housechip').forEach(el => el.classList.toggle('on', el.dataset.id === h.id));
+}
+
+// —— 图标工厂：SVG data URI，避免依赖外部图片；图钉内嵌编号，目的地用旗帜 ——
+const svgData = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+function pinIcon(color, glyph) {
+  return svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="38" height="46" viewBox="0 0 38 46">
+    <path d="M19 1C10 1 3 8 3 17c0 12 16 28 16 28s16-16 16-28C35 8 28 1 19 1z" fill="${color}" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="19" cy="17" r="10" fill="rgba(255,255,255,.25)"/>
+    <text x="19" y="21.5" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">${glyph}</text>
+  </svg>`);
+}
+function flagIcon() {
+  return svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 40 48">
+    <circle cx="20" cy="40" r="8" fill="#c0392b" stroke="#fff" stroke-width="2.5"/>
+    <path d="M20 35 L20 4" stroke="#6b6f76" stroke-width="3" stroke-linecap="round"/>
+    <path d="M20 6 L37 12 L20 19 Z" fill="#c0392b" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+  </svg>`);
+}
+const C_OK = '#185fa5', C_OVER = '#8a8f99', C_HOT = '#b45309', C_DEST = '#c0392b';
+
+R.houses.forEach((h, idx) => {
+  const pass = h.commute && h.commute.min !== null && h.commute.min <= R.snapshot.limit;
+  const isBest = h.id === R.verdict.best_id;
+  const color = isBest ? C_HOT : (pass ? C_OK : C_OVER);
+  const style = isBest ? 'hot' : (pass ? 'ok' : 'over');
+  houseMarkers.push(new TMap.MultiMarker({map, styles: {
+    ok: new TMap.MarkerStyle({src: pinIcon(C_OK, idx + 1), size: new TMap.Point(38, 46), anchor: {x: 19, y: 46}}),
+    over: new TMap.MarkerStyle({src: pinIcon(C_OVER, idx + 1), size: new TMap.Point(38, 46), anchor: {x: 19, y: 46}}),
+    hot: new TMap.MarkerStyle({src: pinIcon(C_HOT, idx + 1), size: new TMap.Point(38, 46), anchor: {x: 19, y: 46}})
+  }, geometries: [{id: h.id, position: new TMap.LatLng(h.lat, h.lng), styleId: style}]}));
+});
+new TMap.MultiMarker({map, styles: {
+  dest: new TMap.MarkerStyle({src: flagIcon(), size: new TMap.Point(40, 48), anchor: {x: 20, y: 48}})
+}, geometries: [{id: 'dest', position: new TMap.LatLng(R.dest.lat, R.dest.lng), styleId: 'dest'}]});
+new TMap.MultiLabel({map, styles: {
+  dest: new TMap.LabelStyle({color: '#c0392b', fontSize: 14, strokeColor: '#fff', strokeWidth: 4, padding: 2, offset: {x: 0, y: -52}}),
+  best: new TMap.LabelStyle({color: '#b45309', fontSize: 12, strokeColor: '#fff', strokeWidth: 4, padding: 2, offset: {x: 0, y: -50}}),
+  hname: new TMap.LabelStyle({color: '#1f2329', fontSize: 11, strokeColor: '#fff', strokeWidth: 4, padding: 2, offset: {x: 0, y: -30}})
+}, geometries: [
+  {id: 'dest', position: new TMap.LatLng(R.dest.lat, R.dest.lng), content: '公司/目的地', styleId: 'dest'},
+  ...R.houses.map(h => ({id: 'lb_' + h.id, position: new TMap.LatLng(h.lat, h.lng), content: h.name, styleId: h.id === R.verdict.best_id ? 'best' : 'hname'}))
+]});
+
+document.getElementById('housebar').innerHTML = R.houses.map((h, idx) => {
+  const pass = h.commute && h.commute.min !== null && h.commute.min <= R.snapshot.limit;
+  const t = h.commute ? h.commute.min + '分' : '无测算';
+  return `<div class="housechip" data-id="${h.id}" onclick="selectHouse(R.houses.find(x=>x.id==='${h.id}'))">
+    ${idx + 1}. ${h.name} · <span class="${pass ? 'ok' : 'over'}">${t}</span></div>`;
+}).join('');
+
+document.getElementById('commute').innerHTML = R.houses.map((h, idx) => {
+  const c = h.commute;
+  const pass = c && c.min <= R.snapshot.limit;
+  const steps = c ? c.steps.map(s =>
+    `<div><b>${s.mode === 'WALKING' ? '步行' : '乘车'}</b> ${s.text}</div>`).join('') : '<div>通勤无法测算</div>';
+  return `<div class="cm-card">
+    <div class="top"><span class="name">#${idx + 1} ${h.name}</span>
+    <span class="min ${pass ? 'ok' : 'over'}">${c ? c.min + ' 分钟' : '—'}</span></div>
+    <div class="meta">${h.price} · ${h.house} · 方案 ${c ? c.plan_count : 0} 条 · 全程 ${c ? Math.round(c.dist_m/1000) + 'km' : '—'}${c && c.price && c.price > 0 ? ' · 约' + c.price + '元' : ''}</div>
+    <div class="steps">${steps}</div>
+    ${h.traffic ? `<div class="meta" style="margin-top:6px">贝壳：${h.traffic.slice(0, 80)}</div>` : ''}
+    <div class="meta"><a href="${h.link}" target="_blank">贝壳详情 ↗</a></div>
+  </div>`;
+}).join('');
+
+const dims = [
+  ['通勤时长', h => h.commute ? (h.commute.min + ' 分钟') : '—', h => h.commute && h.commute.min <= R.snapshot.limit ? 'ok' : 'over'],
+  ['总价', h => h.price, () => ''],
+  ['户型/面积', h => h.house, () => ''],
+  ['楼龄', h => h.resblock.age || '—', () => ''],
+  ['对口学校', h => h.resblock.school ? h.resblock.school.slice(0, 26) : '无信息', () => ''],
+  ['交通配套', h => h.resblock.facilities['交通'] || '—', () => ''],
+  ['医疗配套', h => h.resblock.facilities['医疗'] || '—', () => ''],
+  ['教育配套', h => h.resblock.facilities['教育'] || '—', () => ''],
+  ['商业配套', h => h.resblock.facilities['商业'] || '—', () => ''],
+  ['挂牌均价', h => h.resblock.avg_list || '—', () => ''],
+  ['成交均价', h => h.resblock.avg_deal || '—', () => ''],
+  ['成交周期', h => h.resblock.deal_cycle || '—', () => ''],
+  ['在售套数', h => h.resblock.on_sale || '—', () => ''],
+  ['嫌恶设施', h => h.resblock.hazards ? h.resblock.hazards.slice(0, 22) : '无', () => ''],
+  ['亮点/槽点', h => (h.resblock.pros + ' / ' + h.resblock.cons).slice(0, 40), () => ''],
+];
+let table = '<table><tr><th class="fix">维度</th>' + R.houses.map(h => `<th>${h.name}</th>`).join('') + '</tr>';
+dims.forEach(([label, get, cls]) => {
+  table += `<tr><td class="fix">${label}</td>` + R.houses.map(h => `<td class="${cls(h)}">${get(h) || '—'}</td>`).join('') + '</tr>';
+});
+table += '</table>';
+document.getElementById('compare').innerHTML = table;
+
+const dimKeys = [['commute','通勤'],['price','价格'],['house','房子'],['school','学区'],['facility','配套'],['risk','风险']];
+// 兼容两种 score 结构：{dims:{...},total} 或 {commute:...,total} 平铺
+const dimsOf = h => (h.score && h.score.dims) ? h.score.dims : h.score;
+const barColor = v => v >= 90 ? 'var(--ok)' : v >= 60 ? 'var(--blue)' : v >= 40 ? '#d97706' : 'var(--over)';
+let stable = [...R.houses].sort((a,b) => b.score.total - a.score.total).map(h => {
+  const d = dimsOf(h);
+  const bars = dimKeys.map(([k,n]) => {
+    const v = d[k] != null ? d[k] : 0;
+    return `<div class="scorebar"><span class="label">${n}</span>
+      <div class="track"><div class="fill" style="width:${Math.max(2, Math.min(100, v))}%;background:${barColor(v)}"></div></div>
+      <span class="num">${v}</span></div>`;
+  }).join('');
+  return `<div class="cm-card" style="${h.id === R.verdict.best_id ? 'border-color:var(--hot);background:#fffbf5' : ''}">
+    <div class="top"><span class="name">${h.name}${h.id === R.verdict.best_id ? ' ★ 最推荐' : ''}</span>
+    <span class="min" style="color:var(--hot)">综合 ${h.score.total} 分</span></div>
+    ${bars}</div>`;
+}).join('');
+document.getElementById('scores').innerHTML = stable;
+document.getElementById('rule').innerHTML =
+  '<b>评分规则（透明加权，辅助参考）：</b>' + R.rule +
+  '<br><b>声明：</b>评分为规则计算，仅辅助排序，不构成投资/购房建议，最终需实地看房与经纪人核验。';
+</script>
+</body>
+</html>
